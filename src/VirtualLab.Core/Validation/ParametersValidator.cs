@@ -33,6 +33,18 @@ public static class ParametersValidator
             errors.Add(new ValidationError(ValidationCodes.InvalidHeightStep,
                 nameof(parameters.HeightStep), "Шаг по высоте должен быть положительным числом"));
 
+        // НОВАЯ ПРОВЕРКА: Шаг по высоте не должен быть больше самой высоты столба
+        // Иначе программа посчитает 0 шагов и выдаст только 1 точку.
+        if (levelOk && holeOk && stepOk)
+        {
+            double initialHead = parameters.InitialHeight - parameters.HoleHeight;
+            if (parameters.HeightStep > initialHead)
+            {
+                errors.Add(new ValidationError(ValidationCodes.InvalidHeightStep,
+                    nameof(parameters.HeightStep), "Шаг по высоте не может быть больше начального уровня жидкости"));
+            }
+        }
+
         if (!IsPositive(parameters.TimeStep))
             errors.Add(new ValidationError(ValidationCodes.InvalidTimeStep,
                 nameof(parameters.TimeStep), "Шаг по времени должен быть положительным числом"));
@@ -41,7 +53,7 @@ public static class ParametersValidator
             errors.Add(new ValidationError(ValidationCodes.InvalidGravity,
                 nameof(parameters.Gravity), "Ускорение свободного падения должно быть положительным числом"));
 
-        // Слишком мелкий шаг даст слишком много точек
+        // Проверка на слишком большое количество точек (защита от зависания)
         if (holeBelowLevel && stepOk)
         {
             double count = TorricelliSolver.CountSteps(parameters) + 1.0;

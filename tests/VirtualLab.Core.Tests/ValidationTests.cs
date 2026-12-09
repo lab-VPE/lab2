@@ -80,4 +80,43 @@ public class ValidationTests
 
         Assert.Equal(errors.Count, errors.Select(e => e.Field).Distinct().Count());
     }
+
+    // =========================================================================
+    // НОВЫЕ ТЕСТЫ (ДОБАВЛЕНЫ ДЛЯ ИСПРАВЛЕНИЯ ОШИБОК)
+    // =========================================================================
+
+    [Fact]
+    public void HeightStepGreaterThanHeight_ReturnsError()
+    {
+        // Если шаг по высоте (2.0) больше, чем высота столба (1.0 - 0.0 = 1.0),
+        // программа должна выдать ошибку, иначе она посчитает 0 шагов и вернет 1 точку.
+        var parameters = new TorricelliParameters(1000, 1.0, 0.0, 2.0, 0.1);
+
+        var errors = _solver.Validate(parameters);
+
+        Assert.Contains(errors, e => e.Code == ValidationCodes.InvalidHeightStep);
+    }
+
+    [Fact]
+    public void NegativeZero_IsRejected()
+    {
+        // Проверка на "отрицательный ноль" (-0.0), который в C# равен нулю, 
+        // но может вызвать проблемы при делении.
+        var parameters = new TorricelliParameters(-0.0, 1.0, 0.1, 0.01, 0.1);
+
+        var errors = _solver.Validate(parameters);
+
+        Assert.Contains(errors, e => e.Code == ValidationCodes.InvalidDensity);
+    }
+
+    [Fact]
+    public void HoleHeightEqualToInitialHeight_ReturnsError()
+    {
+        // Отверстие находится ровно на уровне жидкости (нет столба жидкости над отверстием)
+        var parameters = new TorricelliParameters(1000, 1.0, 1.0, 0.01, 0.1);
+
+        var errors = _solver.Validate(parameters);
+
+        Assert.Contains(errors, e => e.Code == ValidationCodes.HoleAboveLevel);
+    }
 }
