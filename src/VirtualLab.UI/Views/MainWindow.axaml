@@ -1,0 +1,128 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VirtualLab.UI.ViewModels"
+        xmlns:controls="using:VirtualLab.UI.Controls"
+        x:Class="VirtualLab.UI.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="VirtualLab — истечение жидкости из сосуда"
+        Width="1100" Height="750"
+        MinWidth="900" MinHeight="600">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlErrorTextForegroundBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </Window.Styles>
+
+  <Grid ColumnDefinitions="240,*">
+
+    <!-- Левая панель: форма параметров -->
+    <ScrollViewer Grid.Column="0">
+      <StackPanel Margin="16,8,16,16">
+
+        <TextBlock Classes="label" Text="Плотность ρ, кг/м³" />
+        <TextBox Text="{Binding DensityText}" />
+        <TextBlock Classes="error" Text="{Binding DensityError}"
+                   IsVisible="{Binding DensityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <TextBlock Classes="label" Text="Начальный уровень, м" />
+        <TextBox Text="{Binding InitialHeightText}" />
+        <TextBlock Classes="error" Text="{Binding InitialHeightError}"
+                   IsVisible="{Binding InitialHeightError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <TextBlock Classes="label" Text="Высота отверстия, м" />
+        <TextBox Text="{Binding HoleHeightText}" />
+        <TextBlock Classes="error" Text="{Binding HoleHeightError}"
+                   IsVisible="{Binding HoleHeightError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <TextBlock Classes="label" Text="Шаг по высоте dh, м" />
+        <TextBox Text="{Binding HeightStepText}" />
+        <TextBlock Classes="error" Text="{Binding HeightStepError}"
+                   IsVisible="{Binding HeightStepError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <TextBlock Classes="label" Text="Шаг по времени dt, с" />
+        <TextBox Text="{Binding TimeStepText}" />
+        <TextBlock Classes="error" Text="{Binding TimeStepError}"
+                   IsVisible="{Binding TimeStepError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Button Classes="accent" Command="{Binding CalculateCommand}" IsDefault="True" Margin="0,16,0,0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <Panel>
+            <TextBlock Text="Рассчитать" IsVisible="{Binding !IsRunning}" />
+            <TextBlock Text="Идёт расчёт…" IsVisible="{Binding IsRunning}" />
+          </Panel>
+        </Button>
+        <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}"
+                     MinWidth="0" Margin="0,6,0,0" />
+
+        <Grid ColumnDefinitions="*,8,*" Margin="0,8,0,0">
+          <Button Grid.Column="0" Content="CSV" Command="{Binding ExportCsvCommand}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          <Button Grid.Column="2" Content="JSON" Command="{Binding ExportJsonCommand}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </Grid>
+
+        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Margin="0,12,0,0" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Правая часть: графики и сводка -->
+    <Grid Grid.Column="1" RowDefinitions="*,*,Auto" Margin="0,16,16,16">
+
+      <Border Grid.Row="0" Classes="card" Margin="0,0,0,12">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Classes="title" Text="Скорость от высоты уровня" />
+          <controls:VelocityByHeightChart Grid.Row="1" x:Name="HeightChart" />
+        </Grid>
+      </Border>
+
+      <Border Grid.Row="1" Classes="card" Margin="0,0,0,12">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Classes="title" Text="Скорость от времени" />
+          <controls:VelocityByTimeChart Grid.Row="1" x:Name="TimeChart" />
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="2" ColumnDefinitions="*,12,*,12,*">
+        <Border Grid.Column="0" Classes="card">
+          <StackPanel>
+            <TextBlock Text="Макс. скорость, м/с" TextWrapping="Wrap" />
+            <TextBlock Classes="value" Text="{Binding MaxVelocityText}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card">
+          <StackPanel>
+            <TextBlock Text="Точек" TextWrapping="Wrap" />
+            <TextBlock Classes="value" Text="{Binding PointsCountText}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="4" Classes="card">
+          <StackPanel>
+            <TextBlock Text="Конечное время, с" TextWrapping="Wrap" />
+            <TextBlock Classes="value" Text="{Binding FinalTimeText}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>
