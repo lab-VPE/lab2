@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using VirtualLab.Core;
+using VirtualLab.Export;
 using VirtualLab.UI.Helpers;
 using VirtualLab.UI.Services;
 
@@ -13,6 +14,8 @@ namespace VirtualLab.UI.ViewModels;
 public class MainViewModel : ViewModelBase
 {
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
+
+    private readonly FileDialogService _fileDialogs;
 
     // Поля ввода храним строками: пользователь может ввести что угодно
     private string _densityText = "1000";
@@ -36,12 +39,20 @@ public class MainViewModel : ViewModelBase
     private bool _isRunning;
     private string _statusMessage = "";
 
-    public MainViewModel()
+    public MainViewModel(FileDialogService fileDialogs)
     {
+        _fileDialogs = fileDialogs;
+
         CalculateCommand = new RelayCommand(OnCalculate, () => !IsRunning);
+        ExportCsvCommand = new RelayCommand(
+            () => OnExport(new CsvResultExporter(), "csv"), CanExport);
+        ExportJsonCommand = new RelayCommand(
+            () => OnExport(new JsonResultExporter(), "json"), CanExport);
     }
 
     public RelayCommand CalculateCommand { get; }
+    public RelayCommand ExportCsvCommand { get; }
+    public RelayCommand ExportJsonCommand { get; }
 
     // ---------- Поля ввода ----------
 
@@ -126,6 +137,7 @@ public class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(MaxVelocityText));
             OnPropertyChanged(nameof(PointsCountText));
             OnPropertyChanged(nameof(FinalTimeText));
+            RefreshCommands();
         }
     }
 
@@ -250,6 +262,29 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    public async Task OnExport(IResultExporter exporter, string extension)
+    {
+        if (!HasResult)
+            return;
+
+        try
+        {
+            string? path = await _fileDialogs.PickSavePathAsync(
+                $"torricelli_result.{extension}", extension);
+
+            if (path is null)
+                return; // пользователь отменил диалог
+
+            var points = Points;
+            await Task.Run(() => exporter.Export(points, path));
+            StatusMessage = "Сохранено";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Не удалось сохранить файл: {ex.Message}";
+        }
+    }
+
     public void ClearErrors()
     {
         DensityError = "";
@@ -313,5 +348,9 @@ public class MainViewModel : ViewModelBase
     private void RefreshCommands()
     {
         CalculateCommand.RaiseCanExecuteChanged();
+        ExportCsvCommand.RaiseCanExecuteChanged();
+        ExportJsonCommand.RaiseCanExecuteChanged();
     }
+
+    private bool CanExport() => HasResult && !IsRunning;
 }

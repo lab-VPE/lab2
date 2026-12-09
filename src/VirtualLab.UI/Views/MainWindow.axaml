@@ -76,9 +76,9 @@
                      MinWidth="0" Margin="0,6,0,0" />
 
         <Grid ColumnDefinitions="*,8,*" Margin="0,8,0,0">
-          <Button Grid.Column="0" Content="CSV" IsEnabled="False"
+          <Button Grid.Column="0" Content="CSV" Command="{Binding ExportCsvCommand}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-          <Button Grid.Column="2" Content="JSON" IsEnabled="False"
+          <Button Grid.Column="2" Content="JSON" Command="{Binding ExportJsonCommand}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </Grid>
 
