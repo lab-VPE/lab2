@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using VirtualLab.UI.Views;
 
 namespace VirtualLab.UI;
 
