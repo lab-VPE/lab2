@@ -7,7 +7,7 @@ namespace VirtualLab.UI.Services;
 public static class SolverProvider
 {
     /// <summary>true — заглушка, false — настоящий расчёт из Core.</summary>
-    public static bool UseStub { get; set; } = true;
+    public static bool UseStub { get; set; } = false;
 
     public static ITorricelliSolver Create()
     {

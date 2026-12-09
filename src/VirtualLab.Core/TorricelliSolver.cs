@@ -14,10 +14,12 @@ public sealed class TorricelliSolver : ITorricelliSolver
 
     public IReadOnlyList<SimulationPoint> Solve(TorricelliParameters parameters)
     {
+        // 1. Сначала проверяем параметры. Если есть ошибки - выбрасываем наше кастомное исключение
         var errors = Validate(parameters);
         if (errors.Count > 0)
             throw new ParameterValidationException(errors);
 
+        // 2. Считаем шаги (теперь CountSteps не будет кидать ошибку, если параметры валидны)
         int steps = CountSteps(parameters);
         var points = new List<SimulationPoint>(steps + 1);
 
@@ -39,10 +41,15 @@ public sealed class TorricelliSolver : ITorricelliSolver
     /// <summary>Число шагов по высоте от начального уровня до отверстия.</summary>
     internal static int CountSteps(TorricelliParameters parameters)
     {
-        double steps = Math.Floor(
-            (parameters.InitialHeight - parameters.HoleHeight) / parameters.HeightStep + Tolerance);
+        // Если шаг меньше или равен 0, или это NaN - возвращаем 0, чтобы программа не падала
+        if (double.IsNaN(parameters.HeightStep) || parameters.HeightStep <= 0) return 0;
 
-        // Если шаг ничтожно мал, число шагов может не влезть в int
-        return steps > int.MaxValue - 1 ? int.MaxValue - 1 : (int)steps;
+        double steps = Math.Floor(
+            (parameters.InitialHeight - parameters.HoleHeight) / parameters.HeightStep + 1e-9);
+
+        if (steps > int.MaxValue - 1) return int.MaxValue - 1;
+        if (steps < 0) return 0; // Защита от отрицательного результата
+
+        return (int)steps;
     }
 }
